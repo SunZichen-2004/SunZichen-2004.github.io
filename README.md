@@ -61,7 +61,9 @@
 
 主页和 CV 从 `scholar-publications.json` 读取公开 Scholar 论文列表。`content.json` 中同名条目可补充显示信息。已在 Scholar 公开列出的稿件也会进入 Publications，原 Manuscripts 分栏会略过这些同名条目。编辑器继续编辑手工维护的 `content.json`。
 
-GitHub Actions 每天检查一次。也可以在 **Actions → Publish personal website → Run workflow** 手动同步。Scholar 返回错误、验证页面或不完整列表时，同步会失败并保留当前网站。普通内容提交也会尝试同步，遇到 Scholar 错误时使用仓库中最后一次成功同步的列表。
+GitHub Actions 每天检查一次。GitHub 托管环境直连 Scholar 返回 HTTP 403，因此需要在此仓库的 **Settings → Secrets and variables → Actions** 中添加一个名为 `SERPAPI_KEY` 的仓库 Secret，使用 [SerpApi](https://serpapi.com/google-scholar-author-api) 读取同一个 Scholar 个人资料。配置后可到 **Actions → Publish personal website → Run workflow** 手动验证一次。同步失败时保留上次成功的论文列表，普通内容提交仍可部署。
+
+也可以在本机从仓库根目录运行 `python3 scripts/sync-scholar.py` 直接读取 Scholar，再提交更新后的 `scholar-publications.json`。
 
 ### 修改布局和配色
 
