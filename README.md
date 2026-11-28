@@ -39,7 +39,7 @@
 - `bio`：英文简介，每一项是一段。
 - `interests`：研究兴趣。
 - `photo`：个人照片路径；图片文件放在 `assets/` 目录。
-- `publications`：已发表论文，可添加、删除、调整顺序。
+- `publications`：为 Scholar 论文补充完整作者、DOI、出版信息及链接，按标题对应。
 - `manuscripts`：未发表稿件，状态应自行保持最新。
 - `education` / `experience` / `awards` / `skills`：CV 内容。
 - `updated`：页面底部的更新月份。
@@ -56,6 +56,12 @@
 4. 等待 Actions 发布完成。
 
 编辑器的草稿仅保存在当前浏览器，**下载后上传到 GitHub 才会更新网站**。它不是在线管理后台；访客即使打开编辑页，也只能编辑自己的本地草稿，无法修改你的线上网站。没有登录令牌或密钥放在网页里。
+
+### Google Scholar 论文同步
+
+主页和 CV 从 `scholar-publications.json` 读取公开 Scholar 论文列表。`content.json` 中同名条目可补充显示信息。已在 Scholar 公开列出的稿件也会进入 Publications，原 Manuscripts 分栏会略过这些同名条目。编辑器继续编辑手工维护的 `content.json`。
+
+GitHub Actions 每天检查一次。也可以在 **Actions → Publish personal website → Run workflow** 手动同步。Scholar 返回错误、验证页面或不完整列表时，同步会失败并保留当前网站。普通内容提交也会尝试同步，遇到 Scholar 错误时使用仓库中最后一次成功同步的列表。
 
 ### 修改布局和配色
 

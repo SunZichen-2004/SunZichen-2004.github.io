@@ -1,4 +1,4 @@
-window.SITE_ASSET_VERSION = "162decd4a20d";
+window.SITE_ASSET_VERSION = "e48170aa5744";
 window.SITE_CONTENT = {
   "name": "Zichen Sun",
   "tagline": "Machine learning for molecular simulation and sampling",

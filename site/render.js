@@ -19,12 +19,14 @@
   function bib(p) {
     const key = 'sun' + (p.year || 'manuscript') + p.title.split(/\s+/)[0].replace(/[^a-zA-Z]/g, '').toLowerCase();
     const authors = p.authors.replace(/†/g, '').replace(/, and /g, ', ').replace(/ and /g, ', ').split(', ').join(' and ');
-    return `@article{${key},\n  title = {${p.title}},\n  author = {${authors}},\n  journal = {${p.venue}}${p.year ? ',\n  year = {' + p.year + '}' : ''}${p.doi ? ',\n  doi = {' + p.doi + '}' : ''}\n}`;
+    const isArticle = Boolean(p.doi || (p.venue && !/manuscript/i.test(p.venue)));
+    const venue = p.venue ? ',\n  ' + (isArticle ? 'journal' : 'howpublished') + ' = {' + p.venue + '}' : '';
+    return `@${isArticle ? 'article' : 'misc'}{${key},\n  title = {${p.title}},\n  author = {${authors}}${venue}${p.year ? ',\n  year = {' + p.year + '}' : ''}${p.doi ? ',\n  doi = {' + p.doi + '}' : ''}\n}`;
   }
   function paper(p, i, manuscript = false) {
     return `<li class="paper"><div class="paper-number">${manuscript ? 'M' : ''}${i + 1}.</div><article>
 <h3>${p.url ? external(p.url, p.title) : e(p.title)}</h3>
-<p class="authors">${authorList(p.authors)}</p><p class="venue"><em>${e(p.venue)}</em>${p.details ? ', ' + e(p.details) : ''}.</p>
+<p class="authors">${authorList(p.authors)}</p>${p.venue ? `<p class="venue"><em>${e(p.venue)}</em>${p.details ? ', ' + e(p.details) : ''}.</p>` : p.year ? `<p class="venue">${e(p.year)}</p>` : ''}
 ${p.note ? `<p class="paper-note">${e(p.note)}</p>` : ''}
 <div class="paper-links">${p.url ? external(p.url, 'Paper ↗') : ''}${p.code ? external(p.code, 'Code ↗') : ''}
 ${p.abstract ? `<details><summary>Abstract</summary><p>${e(p.abstract)}</p></details>` : ''}

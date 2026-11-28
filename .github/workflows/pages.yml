@@ -2,6 +2,8 @@ name: Publish personal website
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 5 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,10 +11,33 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  refresh-scholar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.sync.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sync-scholar.py
+        continue-on-error: ${{ github.event_name == 'push' }}
+      - id: sync
+        run: |
+          if ! git diff --quiet -- scholar-publications.json; then
+            git add scholar-publications.json
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Sync Google Scholar publications'
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
+    needs: refresh-scholar
+    if: ${{ !cancelled() && (needs.refresh-scholar.result == 'success' || needs.refresh-scholar.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.refresh-scholar.outputs.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

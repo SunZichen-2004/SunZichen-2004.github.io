@@ -10,7 +10,22 @@ const data = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8')
 for (const key of ['name','email','bio','publications','manuscripts','education','experience','awards','skills']) {
   if (data[key] == null) throw new Error(`Missing content field: ${key}`);
 }
-const assetHash = createHash('sha256').update(JSON.stringify(data));
+const titleKey = title => title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const scholarPath = path.join(root, 'scholar-publications.json');
+const scholarPapers = JSON.parse(fs.readFileSync(scholarPath, 'utf8'));
+const localPapers = new Map(
+  [...data.manuscripts, ...data.publications].map(paper => [titleKey(paper.title), paper])
+);
+const scholarTitles = new Set(scholarPapers.map(paper => titleKey(paper.title)));
+const siteData = {
+  ...data,
+  publications: scholarPapers.map(paper => {
+    const local = localPapers.get(titleKey(paper.title));
+    return local ? { ...paper, ...local, year: local.year || paper.year, url: local.url || paper.url } : paper;
+  }),
+  manuscripts: data.manuscripts.filter(paper => !scholarTitles.has(titleKey(paper.title))),
+};
+const assetHash = createHash('sha256').update(JSON.stringify([data, siteData]));
 for (const file of fs.readdirSync(path.join(root, 'src')).sort()) {
   assetHash.update(fs.readFileSync(path.join(root, 'src', file)));
 }
@@ -20,8 +35,8 @@ vm.createContext(ctx);
 const renderer = fs.readFileSync(path.join(root, 'src/render.js'), 'utf8');
 vm.runInContext(renderer, ctx);
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'index.html'), ctx.SiteRender.home(data));
-fs.writeFileSync(path.join(out, 'cv.html'), ctx.SiteRender.cv(data));
+fs.writeFileSync(path.join(out, 'index.html'), ctx.SiteRender.home(siteData));
+fs.writeFileSync(path.join(out, 'cv.html'), ctx.SiteRender.cv(siteData));
 for (const file of ['style.css','editor.html','editor.js','editor.css','render.js','favicon.svg']) {
   fs.copyFileSync(path.join(root, 'src', file), path.join(out, file));
 }
