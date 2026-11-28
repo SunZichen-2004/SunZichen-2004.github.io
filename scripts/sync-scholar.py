@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from urllib.error import URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
@@ -100,6 +101,19 @@ def publications(html, name, profile_id):
     return sorted(papers, key=lambda paper: paper["year"], reverse=True)
 
 
+def fetch_publications(name, profile_id):
+    query = urlencode({"user": profile_id, "hl": "en", "pagesize": 100})
+    for host in (SCHOLAR, "https://scholar.google.co.uk", "https://scholar.google.ca"):
+        request = Request(f"{host}/citations?{query}", headers={"Accept": "text/html"})
+        try:
+            with urlopen(request, timeout=20) as response:
+                html = response.read().decode(response.headers.get_content_charset() or "utf-8")
+            return publications(html, name, profile_id)
+        except (URLError, TimeoutError, ValueError) as error:
+            print(f"{host}: {error}", flush=True)
+    raise SystemExit("Could not refresh the public Google Scholar profile")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Use an already downloaded profile")
@@ -110,12 +124,9 @@ def main():
         raise ValueError("Invalid Google Scholar profile ID")
     if args.html:
         html = args.html.read_text(encoding="utf-8")
+        papers = publications(html, config["name"], profile_id)
     else:
-        query = urlencode({"user": profile_id, "hl": "en", "pagesize": 100})
-        request = Request(f"{SCHOLAR}/citations?{query}", headers={"Accept": "text/html"})
-        with urlopen(request, timeout=30) as response:
-            html = response.read().decode(response.headers.get_content_charset() or "utf-8")
-    papers = publications(html, config["name"], profile_id)
+        papers = fetch_publications(config["name"], profile_id)
     (ROOT / "scholar-publications.json").write_text(
         json.dumps(papers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
